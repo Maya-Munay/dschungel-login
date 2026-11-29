@@ -31,6 +31,7 @@
   .fehler { color: #9b2c2c; }
   [hidden] { display: none !important; }
   a { color: var(--kakao); }
+  .klein { font-size: .85rem; opacity: .75; }
 </style>
 </head>
 <body>
@@ -50,6 +51,7 @@
 
   <section id="s-code" hidden>
     <p>Der Code ist unterwegs an <b id="code-an"></b>.</p>
+    <p class="klein">Tipp: Dieses Fenster offen lassen und die Mail am Handy oder in einem neuen Tab öffnen. Ging das Fenster trotzdem zu: in Claude noch einmal auf „Verbinden“ – der Code bleibt eine Weile gültig und lässt sich hier direkt eingeben.</p>
     <form id="f-code">
       <label>Code aus der Mail <input id="code" inputmode="numeric" autocomplete="one-time-code" required></label>
       <div class="zeile">
@@ -102,7 +104,11 @@
     melden('');
     if (!authId) { zeigen(''); melden('Diese Seite wird von Claude aus geöffnet, wenn du den Connector verbindest. Es fehlt die authorization_id.'); return; }
     const { data: { session } } = await sb.auth.getSession();
-    if (!session) { zeigen('s-mail'); return; }
+    if (!session) {
+      // Code schon unterwegs? (Fenster war zu, als die Mail kam) → direkt zur Code-Eingabe, ohne neuen Code
+      try { const c = JSON.parse(localStorage.getItem('dl-code') || 'null'); if (c && c.mail && Date.now() - c.t < 30 * 60000) { mail = c.mail; $('code-an').textContent = mail; zeigen('s-code'); return; } } catch { /* egal */ }
+      zeigen('s-mail'); return;
+    }
 
     // Steht die Person im Team? (RLS: nur Team-Mitglieder sehen die Tabelle)
     const ich = session.user.email.toLowerCase();
@@ -124,13 +130,15 @@
     mail = $('mail').value.trim().toLowerCase();
     const { error } = await sb.auth.signInWithOtp({ email: mail, options: { shouldCreateUser: false } });
     if (error) { melden('Das hat nicht geklappt: ' + error.message + ' – steht die Adresse schon im Team?'); return; }
+    try { localStorage.setItem('dl-code', JSON.stringify({ mail, t: Date.now() })); } catch { /* egal */ }
     $('code-an').textContent = mail; zeigen('s-code'); melden('');
   });
 
   $('f-code').addEventListener('submit', async (e) => {
     e.preventDefault();
     const { error } = await sb.auth.verifyOtp({ email: mail, token: $('code').value.trim(), type: 'email' });
-    if (error) { melden('Der Code passt nicht oder ist abgelaufen.'); return; }
+    if (error) { melden('Der Code passt nicht oder ist abgelaufen. Mit „Andere Adresse“ kannst du einen neuen anfordern.'); return; }
+    try { localStorage.removeItem('dl-code'); } catch { /* egal */ }
     weiter();
   });
 
