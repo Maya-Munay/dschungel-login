@@ -130,6 +130,7 @@
     e.preventDefault();
     mail = $('mail').value.trim().toLowerCase();
     const { error } = await sb.auth.signInWithOtp({ email: mail, options: { shouldCreateUser: false } });
+    if (error && /rate limit/i.test(error.message)) { melden('Gerade wurden zu viele Code-Mails verschickt. Hast du schon eine Mail mit Code? Dann klick unten auf „Ich habe schon einen Code“. Sonst bitte in einer Stunde noch einmal.'); return; }
     if (error) { melden('Das hat nicht geklappt: ' + error.message + ' – steht die Adresse schon im Team?'); return; }
     try { localStorage.setItem('dl-code', JSON.stringify({ mail, t: Date.now() })); } catch { /* egal */ }
     $('code-an').textContent = mail; zeigen('s-code'); melden('');
