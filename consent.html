@@ -47,10 +47,11 @@
       <label>E-Mail <input id="mail" type="email" autocomplete="email" required></label>
       <button class="haupt" type="submit">Code schicken</button>
     </form>
+    <p class="klein"><a href="#" id="b-hab-code">Ich habe schon einen Code</a> – falls das Fenster zuging, während du in der Mail nachgeschaut hast. Dann hier die Adresse eintragen und den Code direkt eingeben, ohne neuen Code.</p>
   </section>
 
   <section id="s-code" hidden>
-    <p>Der Code ist unterwegs an <b id="code-an"></b>.</p>
+    <p>Code für <b id="code-an"></b> – er kommt per Mail und ist eine Stunde gültig.</p>
     <p class="klein">Tipp: Dieses Fenster offen lassen und die Mail am Handy oder in einem neuen Tab öffnen. Ging das Fenster trotzdem zu: in Claude noch einmal auf „Verbinden“ – der Code bleibt eine Weile gültig und lässt sich hier direkt eingeben.</p>
     <form id="f-code">
       <label>Code aus der Mail <input id="code" inputmode="numeric" autocomplete="one-time-code" required></label>
@@ -78,7 +79,7 @@
 
   <section id="s-nicht-team" hidden>
     <p>Die Adresse <b id="nt-mail"></b> steht noch nicht im Team.</p>
-    <p class="leise">Magst du Yilmaz um eine Einladung bitten? Danach klappt die Anmeldung.</p>
+    <p class="leise">Magst du Andy oder Yilmaz um eine Einladung bitten? Danach klappt die Anmeldung.</p>
     <button class="neben" id="b-ab2">Mit anderer Adresse anmelden</button>
   </section>
 
@@ -129,6 +130,7 @@
     e.preventDefault();
     mail = $('mail').value.trim().toLowerCase();
     const { error } = await sb.auth.signInWithOtp({ email: mail, options: { shouldCreateUser: false } });
+    if (error && /rate limit/i.test(error.message)) { melden('Gerade wurden zu viele Code-Mails verschickt. Hast du schon eine Mail mit Code? Dann klick unten auf „Ich habe schon einen Code“. Sonst bitte in einer Stunde noch einmal.'); return; }
     if (error) { melden('Das hat nicht geklappt: ' + error.message + ' – steht die Adresse schon im Team?'); return; }
     try { localStorage.setItem('dl-code', JSON.stringify({ mail, t: Date.now() })); } catch { /* egal */ }
     $('code-an').textContent = mail; zeigen('s-code'); melden('');
@@ -142,6 +144,9 @@
     weiter();
   });
 
+  $('b-hab-code').addEventListener('click', (e) => { e.preventDefault(); mail = $('mail').value.trim().toLowerCase();
+    if (!mail || !mail.includes('@')) { melden('Trag bitte zuerst oben deine Adresse ein.'); $('mail').focus(); return; }
+    $('code-an').textContent = mail; zeigen('s-code'); melden(''); $('code').focus(); });
   $('b-zurueck').addEventListener('click', () => { zeigen('s-mail'); melden(''); });
 
   async function entscheiden(ja) {
